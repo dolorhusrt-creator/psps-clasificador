@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Clasificador PSPS-PAMC</title>
+<style>
+:root{
+  --n:#0A0A12;--b:#F2F0EB;--r:#BF3322;--rs:#D9503F;
+  --g:#888898;--gc:#2A2A38;--y:#C9921A;--az:#1E5499;
+  --vd:#1A6035;--ln:#E5E3DE;--fondo:#FAFAF7;
+  --shadow:0 2px 12px rgba(0,0,0,0.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--fondo);color:var(--n);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.6;min-height:100vh}
+
+/* HEADER */
+.header{background:var(--n);color:var(--b);padding:1.25rem 1.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem}
+.header-logo{font-size:13px;font-weight:600;letter-spacing:.05em;color:var(--rs)}
+.header-title{font-size:16px;font-weight:500}
+.header-sub{font-size:11px;color:var(--g);margin-top:1px}
+.ref-bar{background:#111120;padding:.5rem 1.5rem;font-size:10px;color:var(--g);letter-spacing:.03em}
+
+/* LAYOUT */
+.main{max-width:960px;margin:0 auto;padding:1.5rem 1rem}
+.grid{display:grid;grid-template-columns:1fr 340px;gap:1.25rem;align-items:start}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+
+/* SECCIÓN */
+.card{background:#fff;border:1px solid var(--ln);border-radius:10px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:1rem}
+.card-head{padding:.85rem 1.1rem;border-bottom:1px solid var(--ln);display:flex;align-items:center;gap:.75rem}
+.card-letra{font-size:2rem;font-weight:700;color:var(--rs);line-height:1;min-width:36px;font-family:Georgia,serif}
+.card-info h3{font-size:13px;font-weight:600;color:var(--n);margin-bottom:1px}
+.card-info p{font-size:11px;color:var(--g)}
+.card-body{padding:1rem 1.1rem}
+
+/* DATOS DEL PACIENTE */
+.patient-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:.75rem}
+@media(max-width:480px){.patient-grid{grid-template-columns:1fr}}
+.field label{font-size:11px;font-weight:600;color:var(--g);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:3px}
+.field input,.field select{width:100%;padding:.45rem .65rem;border:1px solid var(--ln);border-radius:6px;font-size:13px;font-family:inherit;background:#fff;color:var(--n);transition:border-color .15s}
+.field input:focus,.field select:focus{outline:none;border-color:var(--rs)}
+
+/* OPCIONES */
+.opt-grid{display:grid;gap:.45rem}
+.opt{display:flex;align-items:flex-start;gap:.6rem;padding:.6rem .75rem;border:1px solid var(--ln);border-radius:7px;cursor:pointer;transition:all .15s;background:#fff}
+.opt:hover{border-color:var(--rs);background:#fff5f4}
+.opt.selected{border-color:var(--rs);background:#fff0ee}
+.opt input[type=radio]{accent-color:var(--r);margin-top:2px;flex-shrink:0;width:15px;height:15px}
+.opt-label{font-size:13px;font-weight:500;color:var(--n)}
+.opt-sub{font-size:11px;color:var(--g);margin-top:1px;line-height:1.4}
+.opt-code{font-size:10px;font-family:monospace;color:var(--rs);font-weight:600;margin-left:auto;flex-shrink:0;padding-top:2px}
+
+/* MECANISMO CHIPS */
+.mec-grid{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}
+@media(max-width:380px){.mec-grid{grid-template-columns:1fr}}
+.mec-chip{padding:.6rem .75rem;border:1px solid var(--ln);border-radius:7px;cursor:pointer;transition:all .15s;text-align:center}
+.mec-chip.selected{border-width:2px}
+.mec-chip.m1.selected{border-color:#1E5499;background:#EEF3FC}
+.mec-chip.m2.selected{border-color:#C9921A;background:#FDF6E8}
+.mec-chip.m3.selected{border-color:#1A6035;background:#EDF7F1}
+.mec-chip.m4.selected{border-color:#5A4A8A;background:#F2EFF9}
+.mec-code{font-size:11px;font-weight:700;font-family:monospace;margin-bottom:2px}
+.mec-chip.m1 .mec-code{color:#1E5499}.mec-chip.m2 .mec-code{color:#C9921A}
+.mec-chip.m3 .mec-code{color:#1A6035}.mec-chip.m4 .mec-code{color:#5A4A8A}
+.mec-name{font-size:12px;font-weight:600;color:var(--n)}
+.mec-hint{font-size:10px;color:var(--g);margin-top:2px;line-height:1.3}
+
+/* CERTEZA */
+.cert-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem}
+@media(max-width:380px){.cert-grid{grid-template-columns:1fr}}
+.cert-chip{padding:.6rem .5rem;border:1px solid var(--ln);border-radius:7px;cursor:pointer;transition:all .15s;text-align:center}
+.cert-chip.c1.selected{border-color:#1A6035;background:#EDF7F1}
+.cert-chip.c2.selected{border-color:#C9921A;background:#FDF6E8}
+.cert-chip.c3.selected{border-color:#BF3322;background:#FEF0EE}
+.cert-code{font-size:11px;font-weight:700;font-family:monospace;margin-bottom:2px}
+.cert-chip.c1 .cert-code{color:#1A6035}.cert-chip.c2 .cert-code{color:#C9921A}.cert-chip.c3 .cert-code{color:#BF3322}
+.cert-name{font-size:11px;font-weight:600;color:var(--n)}
+.cert-pct{font-size:10px;color:var(--g)}
+
+/* NOTAS */
+.notas textarea{width:100%;padding:.55rem .7rem;border:1px solid var(--ln);border-radius:6px;font-size:12px;font-family:inherit;resize:vertical;min-height:70px;color:var(--n)}
+.notas textarea:focus{outline:none;border-color:var(--rs)}
+
+/* PANEL RESULTADO */
+.resultado{background:#fff;border:1px solid var(--ln);border-radius:10px;box-shadow:var(--shadow);overflow:hidden;position:sticky;top:1rem}
+.res-head{background:var(--n);padding:1rem 1.1rem;color:var(--b)}
+.res-head h3{font-size:14px;font-weight:600}
+.res-head p{font-size:10px;color:var(--g);margin-top:2px}
+.res-body{padding:1.1rem}
+
+.code-box{background:#0D0D18;border-radius:8px;padding:.85rem 1rem;margin-bottom:1rem;text-align:center}
+.code-display{font-family:monospace;font-size:22px;font-weight:700;color:var(--rs);letter-spacing:.08em;min-height:32px}
+.code-label{font-size:9px;color:var(--g);letter-spacing:.1em;text-transform:uppercase;margin-top:3px}
+
+.res-items{margin-bottom:1rem}
+.res-item{display:flex;justify-content:space-between;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--ln)}
+.res-item:last-child{border-bottom:none}
+.ri-label{font-size:11px;color:var(--g)}
+.ri-val{font-size:12px;font-weight:600;color:var(--n);text-align:right;max-width:180px}
+.ri-val.empty{color:var(--ln);font-weight:400;font-style:italic}
+
+.decision-box{background:#FFF8F0;border:1px solid #F0D4A0;border-radius:8px;padding:.85rem 1rem;margin-bottom:1rem}
+.decision-title{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--y);margin-bottom:.4rem}
+.decision-text{font-size:12px;color:var(--n);line-height:1.5}
+.decision-box.empty{background:#F8F8F8;border-color:var(--ln)}
+.decision-box.empty .decision-text{color:var(--g);font-style:italic}
+
+.btn-group{display:flex;flex-direction:column;gap:.5rem}
+.btn{display:block;width:100%;padding:.65rem 1rem;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;border:none;font-family:inherit;transition:all .15s;text-align:center}
+.btn-primary{background:var(--r);color:#fff}
+.btn-primary:hover{background:var(--rs)}
+.btn-secondary{background:#fff;color:var(--n);border:1px solid var(--ln)}
+.btn-secondary:hover{background:var(--fondo);border-color:#ccc}
+.btn-reset{background:#fff;color:var(--g);border:1px solid var(--ln);font-size:12px}
+.btn-reset:hover{background:#fff0ee;color:var(--r);border-color:var(--rs)}
+
+/* PROGRESS */
+.progress{display:flex;gap:3px;margin-bottom:1rem}
+.prog-dot{flex:1;height:4px;border-radius:2px;background:var(--ln);transition:background .3s}
+.prog-dot.done{background:var(--rs)}
+
+/* QR */
+.qr-section{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--ln);text-align:center}
+.qr-title{font-size:10px;color:var(--g);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.5rem}
+#qr-canvas{border:1px solid var(--ln);border-radius:6px;display:block;margin:0 auto}
+
+/* HISTORIAL */
+.historial{margin-top:1rem}
+.hist-head{font-size:11px;font-weight:600;color:var(--g);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.5rem}
+.hist-item{padding:.5rem .65rem;background:#fff;border:1px solid var(--ln);border-radius:6px;margin-bottom:.4rem;display:flex;justify-content:space-between;align-items:center;font-size:11px}
+.hist-code{font-family:monospace;font-weight:700;color:var(--rs)}
+.hist-name{color:var(--g);font-size:10px}
+.hist-del{background:none;border:none;color:var(--g);cursor:pointer;font-size:14px;padding:0 2px}
+.hist-del:hover{color:var(--r)}
+
+/* IMPRESION */
+@media print{
+  body{background:#fff;font-size:12px}
+  .header,.ref-bar,.btn-group,.qr-section,.historial,.progress,.opt-sub{display:none}
+  .card{box-shadow:none;break-inside:avoid;margin-bottom:.5rem}
+  .resultado{position:static;box-shadow:none}
+  .grid{grid-template-columns:1fr 1fr;gap:.5rem}
+  .code-box{background:#111}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-logo">PSPS · PAMC</div>
+    <div class="header-title">Clasificador PSPS-PAMC</div>
+    <div class="header-sub">Thomson et al. Pain Practice. 2026;26(1):e70104</div>
+  </div>
+  <div style="font-size:10px;color:var(--g);text-align:right">PSP2 · Simposio de Dolor 2026<br>Escanea el QR para acceder</div>
+</div>
+<div class="ref-bar">Basado en el artículo original · Analogía TNM del cáncer · Finnerup et al. Pain 2016 para grados de certeza</div>
+
+<div class="main">
+<div class="grid">
+
+<!-- COLUMNA IZQUIERDA -->
+<div>
+
+<!-- DATOS DEL PACIENTE -->
+<div class="card">
+  <div class="card-head">
+    <div style="font-size:1.3rem;color:var(--g);font-weight:700;min-width:28px">Px</div>
+    <div class="card-info">
+      <h3>Datos del paciente</h3>
+      <p>Identificación y contexto clínico</p>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="patient-grid">
+      <div class="field"><label>Nombre / ID</label><input id="px-nombre" type="text" placeholder="Iniciales o código"></div>
+      <div class="field"><label>Fecha</label><input id="px-fecha" type="date"></div>
+      <div class="field"><label>Edad</label><input id="px-edad" type="number" placeholder="años" min="0" max="120"></div>
+      <div class="field"><label>Diagnóstico previo</label><input id="px-dx" type="text" placeholder="p.ej. FBSS, poslaminectomía..."></div>
+    </div>
+  </div>
+</div>
+
+<!-- P — TIPO PSPS -->
+<div class="card">
+  <div class="card-head">
+    <div class="card-letra">P</div>
+    <div class="card-info">
+      <h3>PSPS Type — ¿Cirugía previa con intención analgésica?</h3>
+      <p>Determina T1 o T2</p>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="opt-grid" id="opts-P">
+      <label class="opt" onclick="seleccionar('P','1',this)">
+        <input type="radio" name="P" value="1">
+        <div>
+          <div class="opt-label">PSPS — Tipo 1</div>
+          <div class="opt-sub">Sin cirugía espinal previa con intención analgésica. Incluye pacientes sin indicación quirúrgica, con contraindicación o que declinan cirugía.</div>
+        </div>
+        <div class="opt-code">P1</div>
+      </label>
+      <label class="opt" onclick="seleccionar('P','2',this)">
+        <input type="radio" name="P" value="2">
+        <div>
+          <div class="opt-label">PSPS — Tipo 2</div>
+          <div class="opt-sub">Con historia de cirugía espinal analgésica que falló, aumentó o causó el dolor. Reemplaza al FBSS y síndrome poslaminectomía.</div>
+        </div>
+        <div class="opt-code">P2</div>
+      </label>
+    </div>
+  </div>
+</div>
+
+<!-- A — ANATOMÍA -->
+<div class="card">
+  <div class="card-head">
+    <div class="card-letra">A</div>
+    <div class="card-info">
+      <h3>Anatomía — Localización predominante del dolor</h3>
+      <p>A1–A9 según nivel espinal y distribución</p>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="opt-grid" id="opts-A">
+      <label class="opt" onclick="seleccionar('A','1',this)"><input type="radio" name="A" value="1">
+        <div><div class="opt-label">Cervical: cuello y occipital</div><div class="opt-sub">Dolor predominante en cuello y región occipital</div></div><div class="opt-code">A1</div></label>
+      <label class="opt" onclick="seleccionar('A','2',this)"><input type="radio" name="A" value="2">
+        <div><div class="opt-label">Cervical: cuello &gt; brazo</div><div class="opt-sub">Dolor axial cervical predomina sobre el de extremidad</div></div><div class="opt-code">A2</div></label>
+      <label class="opt" onclick="seleccionar('A','3',this)"><input type="radio" name="A" value="3">
+        <div><div class="opt-label">Cervical: brazo &gt; cuello</div><div class="opt-sub">Dolor radicular o referido de extremidad superior predomina</div></div><div class="opt-code">A3</div></label>
+      <label class="opt" onclick="seleccionar('A','4',this)"><input type="radio" name="A" value="4">
+        <div><div class="opt-label">Torácico superior / medio</div><div class="opt-sub">Dolor en columna torácica, con o sin irradiación intercostal</div></div><div class="opt-code">A4</div></label>
+      <label class="opt" onclick="seleccionar('A','5',this)"><input type="radio" name="A" value="5">
+        <div><div class="opt-label">Lumbar: solo axial</div><div class="opt-sub">Dolor lumbar sin irradiación a extremidad inferior</div></div><div class="opt-code">A5</div></label>
+      <label class="opt" onclick="seleccionar('A','6',this)"><input type="radio" name="A" value="6">
+        <div><div class="opt-label">Lumbar axial + disfunción multífido</div><div class="opt-sub">Dolor lumbar con evidencia de disfunción del músculo multífido</div></div><div class="opt-code">A6</div></label>
+      <label class="opt" onclick="seleccionar('A','7',this)"><input type="radio" name="A" value="7">
+        <div><div class="opt-label">Lumbar &gt; pierna</div><div class="opt-sub">Dolor lumbar con irradiación a extremidad; lumbar predomina</div></div><div class="opt-code">A7</div></label>
+      <label class="opt" onclick="seleccionar('A','8',this)"><input type="radio" name="A" value="8">
+        <div><div class="opt-label">Pierna &gt; lumbar</div><div class="opt-sub">Dolor de extremidad inferior predomina sobre el lumbar</div></div><div class="opt-code">A8</div></label>
+      <label class="opt" onclick="seleccionar('A','9',this)"><input type="radio" name="A" value="9">
+        <div><div class="opt-label">Solo pierna / extremidad</div><div class="opt-sub">Dolor exclusivamente en extremidad inferior, sin componente lumbar significativo</div></div><div class="opt-code">A9</div></label>
+    </div>
+  </div>
+</div>
+
+<!-- M — MECANISMO -->
+<div class="card">
+  <div class="card-head">
+    <div class="card-letra">M</div>
+    <div class="card-info">
+      <h3>Mecanismo neural — Dominante</h3>
+      <p>El corazón del sistema — orienta directamente el tratamiento</p>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="mec-grid" id="opts-M">
+      <div class="mec-chip m1" onclick="seleccionarMec('1',this)">
+        <div class="mec-code">M1</div>
+        <div class="mec-name">Neuropático</div>
+        <div class="mec-hint">Distribución dermatomal · Alodinia localizada · Lesión demostrable en sistema somatosensorial</div>
+        <div style="font-size:10px;color:#1E5499;margin-top:4px;font-weight:500">→ SCS · PRF DRG · Adhesiolisis</div>
+      </div>
+      <div class="mec-chip m2" onclick="seleccionarMec('2',this)">
+        <div class="mec-code">M2</div>
+        <div class="mec-name">Nociplástico</div>
+        <div class="mec-hint">Dolor más allá del área primaria · Alodinia generalizada · Puede ser top-down o bottom-up</div>
+        <div style="font-size:10px;color:#C9921A;margin-top:4px;font-weight:500">→ SCS alta frecuencia · Ketamina</div>
+      </div>
+      <div class="mec-chip m3" onclick="seleccionarMec('3',this)">
+        <div class="mec-code">M3</div>
+        <div class="mec-name">Nociceptivo</div>
+        <div class="mec-hint">Fuente estructural identificable · Dolor mecánico e intermitente · Responde a bloqueos diagnósticos</div>
+        <div style="font-size:10px;color:#1A6035;margin-top:4px;font-weight:500">→ RF ablación · Bloqueos · MNS</div>
+      </div>
+      <div class="mec-chip m4" onclick="seleccionarMec('4',this)">
+        <div class="mec-code">M4</div>
+        <div class="mec-name">Mixto</div>
+        <div class="mec-hint">Coexistencia sin mecanismo dominante claro · >50% de pacientes ortopédicos · Requiere evaluación multimodal</div>
+        <div style="font-size:10px;color:#5A4A8A;margin-top:4px;font-weight:500">→ Lo menos invasivo primero</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- C — CERTEZA -->
+<div class="card">
+  <div class="card-head">
+    <div class="card-letra">C</div>
+    <div class="card-info">
+      <h3>Certeza diagnóstica</h3>
+      <p>Adapado de Finnerup et al. Pain 2016 [Ref.38 en Thomson 2026]</p>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="cert-grid" id="opts-C">
+      <div class="cert-chip c1" onclick="seleccionarCert('1',this)">
+        <div class="cert-code">C1</div>
+        <div class="cert-name">Definitivo</div>
+        <div class="cert-pct">≥95% probabilidad</div>
+        <div style="font-size:9.5px;color:var(--g);margin-top:3px;line-height:1.3">Concordancia neurofisiológica objetiva y/o alivio completo con tratamiento dirigido</div>
+      </div>
+      <div class="cert-chip c2" onclick="seleccionarCert('2',this)">
+        <div class="cert-code">C2</div>
+        <div class="cert-name">Probable</div>
+        <div class="cert-pct">&gt;50% probabilidad</div>
+        <div style="font-size:9.5px;color:var(--g);margin-top:3px;line-height:1.3">Examen neurológico concordante y/o respuesta a tratamiento dirigido</div>
+      </div>
+      <div class="cert-chip c3" onclick="seleccionarCert('3',this)">
+        <div class="cert-code">C3</div>
+        <div class="cert-name">Posible</div>
+        <div class="cert-pct">&lt;50% probabilidad</div>
+        <div style="font-size:9.5px;color:var(--g);margin-top:3px;line-height:1.3">Sospecha clínica sin confirmación objetiva. A menor certeza: menor invasividad</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTAS -->
+<div class="card">
+  <div class="card-head">
+    <div style="font-size:1.1rem;color:var(--g);min-width:28px">✎</div>
+    <div class="card-info"><h3>Notas clínicas</h3><p>Hallazgos relevantes, plan terapéutico, seguimiento</p></div>
+  </div>
+  <div class="card-body notas">
+    <textarea id="notas" placeholder="Ej: Bloqueo facetario con 85% de alivio. Candidato a RF ablación. Reevaluar en 6 semanas..."></textarea>
+  </div>
+</div>
+
+</div><!-- fin columna izquierda -->
+
+<!-- COLUMNA DERECHA — RESULTADO -->
+<div>
+<div class="resultado">
+  <div class="res-head">
+    <h3>Código PAMC</h3>
+    <p>Se actualiza en tiempo real</p>
+  </div>
+  <div class="res-body">
+
+    <div class="progress" id="progress">
+      <div class="prog-dot" id="pd-P"></div>
+      <div class="prog-dot" id="pd-A"></div>
+      <div class="prog-dot" id="pd-M"></div>
+      <div class="prog-dot" id="pd-C"></div>
+    </div>
+
+    <div class="code-box">
+      <div class="code-display" id="code-display">— — — —</div>
+      <div class="code-label">Código PAMC completo</div>
+    </div>
+
+    <div class="res-items">
+      <div class="res-item"><span class="ri-label">P — Tipo PSPS</span><span class="ri-val empty" id="ri-P">Sin seleccionar</span></div>
+      <div class="res-item"><span class="ri-label">A — Localización</span><span class="ri-val empty" id="ri-A">Sin seleccionar</span></div>
+      <div class="res-item"><span class="ri-label">M — Mecanismo</span><span class="ri-val empty" id="ri-M">Sin seleccionar</span></div>
+      <div class="res-item"><span class="ri-label">C — Certeza</span><span class="ri-val empty" id="ri-C">Sin seleccionar</span></div>
+    </div>
+
+    <div class="decision-box empty" id="decision-box">
+      <div class="decision-title">Orientación terapéutica</div>
+      <div class="decision-text" id="decision-text">Complete la clasificación para ver la orientación terapéutica recomendada.</div>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="guardarPaciente()">Guardar en historial</button>
+      <button class="btn btn-secondary" onclick="exportarWord()">Exportar a Word</button>
+      <button class="btn btn-secondary" onclick="window.print()">Imprimir ficha</button>
+      <button class="btn btn-reset" onclick="resetForm()">Limpiar formulario</button>
+    </div>
+
+    <div class="qr-section">
+      <div class="qr-title">Acceso rápido — escanear</div>
+      <canvas id="qr-canvas" width="120" height="120"></canvas>
+      <div style="font-size:9px;color:var(--g);margin-top:.4rem">Comparte con colegas</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- HISTORIAL -->
+<div class="historial">
+  <div class="hist-head">Historial de sesión (<span id="hist-count">0</span>)</div>
+  <div id="hist-list"></div>
+</div>
+
+</div><!-- fin columna derecha -->
+</div><!-- fin grid -->
+</div><!-- fin main -->
+
+<!-- QR Library -->
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+
+<script>
+const estado = {P:null, A:null, M:null, C:null};
+const historial = [];
+
+const textoA = {
+  '1':'Cervical: cuello y occipital','2':'Cervical: cuello > brazo','3':'Cervical: brazo > cuello',
+  '4':'Torácico superior / medio','5':'Lumbar: solo axial','6':'Lumbar axial + disfunción multífido',
+  '7':'Lumbar > pierna','8':'Pierna > lumbar','9':'Solo pierna / extremidad'
+};
+const textoM = {'1':'Neuropático','2':'Nociplástico','3':'Nociceptivo','4':'Mixto'};
+const textoC = {'1':'Definitivo (≥95%)','2':'Probable (>50%)','3':'Posible (<50%)'};
+const textoP = {'1':'Tipo 1 — Sin cirugía previa','2':'Tipo 2 — Con cirugía previa'};
+
+const decisiones = {
+  M1: {
+    C1: 'Neuropático DEFINITIVO. Candidato a SCS convencional o de alta frecuencia. Considerar PRF del ganglio de raíz dorsal. Si hay fibrosis epidural: adhesiolisis o epiduroscopia. NO reeoperar sin evidencia de compresión corregible.',
+    C2: 'Neuropático PROBABLE. Completar con sensory testing o EMG antes de decidir. SCS como primera opción intervencionista. PRF DRG como alternativa menos invasiva.',
+    C3: 'Neuropático POSIBLE. Mejorar certeza antes de intervenir. Bloqueos diagnósticos confirmatorios. Imagen complementaria. Considerar PRF como paso diagnóstico-terapéutico.'
+  },
+  M2: {
+    C1: 'Nociplástico DEFINITIVO (sensibilización central). SCS de alta frecuencia (10kHz) con evidencia RCT. Evaluar componente psicosocial antes. Programa de manejo del dolor. Ketamina como coadyuvante. NO más cirugía.',
+    C2: 'Nociplástico PROBABLE. Evaluación psicosocial completa (catastrofización, kinesiofobia). SCS alta frecuencia si responde a prueba. Programa multimodal.',
+    C3: 'Nociplástico POSIBLE. Definir si es top-down (central) o bottom-up (periférico). Bloqueo local diagnóstico: si produce alivio prolongado, sugiere componente nociplástico bottom-up. Manejo conservador primero.'
+  },
+  M3: {
+    C1: 'Nociceptivo DEFINITIVO. Fuente estructural claramente identificada y concordante. RF ablación de rama medial (faceta) o sacroilíaca según la estructura. Multifidus Nerve Stimulation si A6. Bloqueos intervencionistas dirigidos.',
+    C2: 'Nociceptivo PROBABLE. Bloqueo diagnóstico adicional para aumentar certeza. RF ablación si bloqueo confirma ≥50% de alivio. Revisitar en 6-8 semanas.',
+    C3: 'Nociceptivo POSIBLE. No operar ni ablar sin confirmar. Serie de 2 bloqueos diagnósticos concordantes. Imagen actualizada. Considerar fisioterapia dirigida mientras se investiga.'
+  },
+  M4: {
+    C1: 'Mixto DEFINITIVO. Coexistencia de mecanismos sin dominancia. SCS: puede abordar múltiples mecanismos simultáneamente — es superior a manejo médico y cirugía de revisión en este perfil. Evaluación multidisciplinaria completa.',
+    C2: 'Mixto PROBABLE. Iniciar con lo menos invasivo. Identificar el mecanismo más tratable. Ensayo de SCS si neuropático o nociplástico coexisten. NO reeoperar.',
+    C3: 'Mixto POSIBLE. Certeza insuficiente para intervenir. Evaluación completa: neurológica + psicosocial + imagen + bloqueos. Comenzar conservador. Reevaluar PAMC en 6-8 semanas.'
+  }
+};
+
+function seleccionar(dim, val, el) {
+  estado[dim] = val;
+  document.querySelectorAll(`#opts-${dim} .opt`).forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  actualizar();
+}
+
+function seleccionarMec(val, el) {
+  estado.M = val;
+  document.querySelectorAll('#opts-M .mec-chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  actualizar();
+}
+
+function seleccionarCert(val, el) {
+  estado.C = val;
+  document.querySelectorAll('#opts-C .cert-chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  actualizar();
+}
+
+function actualizar() {
+  // Progress dots
+  ['P','A','M','C'].forEach(d => {
+    document.getElementById('pd-'+d).classList.toggle('done', !!estado[d]);
+  });
+
+  // Código
+  const parts = [
+    estado.P ? 'P'+estado.P : 'P?',
+    estado.A ? 'A'+estado.A : 'A?',
+    estado.M ? 'M'+estado.M : 'M?',
+    estado.C ? 'C'+estado.C : 'C?',
+  ];
+  const completo = !parts.includes('P?') && !parts.includes('A?') && !parts.includes('M?') && !parts.includes('C?');
+  document.getElementById('code-display').textContent = parts.join(' · ');
+
+  // Items
+  setItem('ri-P', estado.P, estado.P ? textoP[estado.P] : null);
+  setItem('ri-A', estado.A, estado.A ? textoA[estado.A] : null);
+  setItem('ri-M', estado.M, estado.M ? textoM[estado.M] : null);
+  setItem('ri-C', estado.C, estado.C ? textoC[estado.C] : null);
+
+  // Decisión
+  const box = document.getElementById('decision-box');
+  const txt = document.getElementById('decision-text');
+  if(estado.M && estado.C) {
+    box.classList.remove('empty');
+    txt.textContent = decisiones['M'+estado.M]['C'+estado.C];
+  } else {
+    box.classList.add('empty');
+    txt.textContent = 'Complete mecanismo (M) y certeza (C) para ver la orientación terapéutica.';
+  }
+}
+
+function setItem(id, val, texto) {
+  const el = document.getElementById(id);
+  if(val) {
+    el.textContent = texto;
+    el.classList.remove('empty');
+  } else {
+    el.textContent = 'Sin seleccionar';
+    el.classList.add('empty');
+  }
+}
+
+function guardarPaciente() {
+  const nombre = document.getElementById('px-nombre').value || 'Paciente';
+  const fecha = document.getElementById('px-fecha').value || new Date().toLocaleDateString('es-CO');
+  const code = [
+    estado.P?'P'+estado.P:'', estado.A?'A'+estado.A:'',
+    estado.M?'M'+estado.M:'', estado.C?'C'+estado.C:''
+  ].filter(Boolean).join('');
+
+  if(!code) { alert('Complete al menos una dimensión antes de guardar.'); return; }
+
+  historial.unshift({nombre, fecha, code, notas: document.getElementById('notas').value});
+  renderHistorial();
+}
+
+function renderHistorial() {
+  const list = document.getElementById('hist-list');
+  document.getElementById('hist-count').textContent = historial.length;
+  list.innerHTML = historial.map((h,i) => `
+    <div class="hist-item">
+      <div>
+        <div class="hist-code">${h.code}</div>
+        <div class="hist-name">${h.nombre} · ${h.fecha}</div>
+      </div>
+      <button class="hist-del" onclick="borrarHistorial(${i})" title="Eliminar">×</button>
+    </div>`).join('');
+}
+
+function borrarHistorial(i) {
+  historial.splice(i,1);
+  renderHistorial();
+}
+
+function resetForm() {
+  if(!confirm('¿Limpiar el formulario actual?')) return;
+  ['P','A','M','C'].forEach(d => {
+    estado[d] = null;
+    document.querySelectorAll(`input[name="${d}"]`).forEach(i => i.checked = false);
+    document.querySelectorAll(`#opts-${d} .opt`).forEach(o => o.classList.remove('selected'));
+  });
+  document.querySelectorAll('.mec-chip').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.cert-chip').forEach(c => c.classList.remove('selected'));
+  ['px-nombre','px-fecha','px-edad','px-dx','notas'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.value = '';
+  });
+  actualizar();
+}
+
+function exportarWord() {
+  const nombre = document.getElementById('px-nombre').value || 'Paciente';
+  const fecha  = document.getElementById('px-fecha').value  || new Date().toLocaleDateString('es-CO');
+  const edad   = document.getElementById('px-edad').value;
+  const dxPrev = document.getElementById('px-dx').value;
+  const notas  = document.getElementById('notas').value;
+
+  const code = [
+    estado.P?'P'+estado.P:'—', estado.A?'A'+estado.A:'—',
+    estado.M?'M'+estado.M:'—', estado.C?'C'+estado.C:'—'
+  ].join(' · ');
+
+  const dec = (estado.M && estado.C) ? decisiones['M'+estado.M]['C'+estado.C] : '(Clasificación incompleta)';
+
+  // Generar tabla en formato de texto estructurado para Word
+  const contenido = `CLASIFICACIÓN PSPS-PAMC
+Basado en: Thomson et al. Pain Practice. 2026;26(1):e70104
+═══════════════════════════════════════════════════════
+
+DATOS DEL PACIENTE
+Paciente: ${nombre}
+Fecha:    ${fecha}
+Edad:     ${edad || '—'} años
+Dx previo: ${dxPrev || '—'}
+
+CÓDIGO PAMC: ${code}
+
+─────────────────────────────────────────────────────
+DIMENSIÓN   CÓDIGO   DESCRIPCIÓN
+─────────────────────────────────────────────────────
+P - Tipo     P${estado.P||'?'}       ${estado.P ? textoP[estado.P] : 'Sin seleccionar'}
+A - Localiz. A${estado.A||'?'}       ${estado.A ? textoA[estado.A] : 'Sin seleccionar'}
+M - Mecanis. M${estado.M||'?'}       ${estado.M ? textoM[estado.M] : 'Sin seleccionar'}
+C - Certeza  C${estado.C||'?'}       ${estado.C ? textoC[estado.C] : 'Sin seleccionar'}
+─────────────────────────────────────────────────────
+
+ORIENTACIÓN TERAPÉUTICA
+${dec}
+
+NOTAS CLÍNICAS
+${notas || '(Sin notas)'}
+
+═══════════════════════════════════════════════════════
+Referencia: Thomson S, et al. The Implementation of PSPS:
+Mechanism-Based Recommendations. Pain Practice. 2026;26(1):e70104.
+DOI: 10.1111/papr.70104
+Certeza diagnóstica adaptada de: Finnerup NB, et al. Pain. 2016;157:1599–1606.
+`;
+
+  const blob = new Blob([contenido], {type:'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `PSPS_${nombre.replace(/\s+/g,'_')}_${fecha.replace(/\//g,'-')}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// QR CODE
+function generarQR() {
+  const url = window.location.href;
+  try {
+    QRCode.toCanvas(document.getElementById('qr-canvas'), url, {
+      width: 120, margin: 1,
+      color: { dark: '#0A0A12', light: '#FFFFFF' }
+    });
+  } catch(e) {
+    // Si falla, usar API externa
+    const canvas = document.getElementById('qr-canvas');
+    const img = new Image();
+    img.onload = () => {
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, 120, 120);
+    };
+    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(url)}&bgcolor=ffffff&color=0A0A12`;
+  }
+}
+
+// Poner fecha de hoy por defecto
+document.getElementById('px-fecha').value = new Date().toISOString().split('T')[0];
+
+// Inicializar
+actualizar();
+
+// QR después de cargar la página
+window.addEventListener('load', () => {
+  setTimeout(generarQR, 500);
+});
+</script>
+</body>
+</html>
